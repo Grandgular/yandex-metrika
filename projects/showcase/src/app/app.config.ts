@@ -30,7 +30,7 @@ export const appConfig: ApplicationConfig = {
           ecommerce: 'dataLayer',
         },
       },
-      { initialization: 'deferred' },
+      { initialization: 'deferred', debug: true },
     ),
     provideYandexMetrikaRouter(),
   ],
