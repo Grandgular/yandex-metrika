@@ -25,7 +25,8 @@
           "builder": "@angular/build:karma",
           "options": {
             "tsConfig": "projects/yandex-metrika/tsconfig.spec.json",
-            "polyfills": ["zone.js", "zone.js/testing"]
+            "polyfills": ["zone.js", "zone.js/testing"],
+            "karmaConfig": "projects/yandex-metrika/karma.conf.js"
           }
         }
       }

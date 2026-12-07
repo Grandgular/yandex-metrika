@@ -25,7 +25,51 @@
 
 ---
 
-## Обновления в версии 1.7.0
+## Обновления в версии 1.10.0:
+
+**Режим отладки** — `provideYandexMetrika(config, { debug: true })` выводит в консоль (`console.debug`) инициализацию счётчиков, каждый вызов `ym(...)`, постановку в очередь, её воспроизведение и сброс, а также пропущенные вызовы. Работает независимо от `isDevMode()`, по умолчанию выключен — в продакшене не включайте.
+
+```typescript
+provideYandexMetrika({ id: 123 }, { debug: isDevMode() });
+```
+
+---
+
+## Обновления в версии 1.9.0:
+
+**Директива `ymGoal`** — отправка цели (`reachGoal`) по событию на элементе, без кода в компоненте.
+
+```html
+<button ymGoal="buy">Купить</button>
+<button ymGoal="buy" [ymGoalParams]="{ order_price: 1000, currency: 'RUB' }">Купить</button>
+<form ymGoal="subscribe" ymGoalEvent="submit" ymGoalCounter="secondary">...</form>
+```
+
+Импортируйте `YMGoalDirective` в `imports` standalone-компонента. Входы: `ymGoal` (цель; пустая — не отправляется), `ymGoalParams`, `ymGoalEvent` (по умолчанию `click`), `ymGoalCounter` (ID или имя счётчика). Совместима с очередью до согласия (`deferred`).
+
+---
+
+## Обновления в версии 1.8.0:
+
+**Очередь вызовов до согласия** — при `initialization: 'deferred'` вызовы `YMService` (`hit`, `reachGoal` и др.), в том числе автоматические из `provideYandexMetrikaRouter()`, больше не теряются: они копятся и воспроизводятся по порядку после `YMInitService.initializeAll()`.
+
+```typescript
+provideYandexMetrika({ id: 123 }, { initialization: 'deferred', maxQueueSize: 50 });
+
+// после согласия
+inject(YMInitService).initializeAll(); // очередь воспроизводится
+
+// пользователь отказался
+inject(YMInitService).discardQueue();
+```
+
+- `maxQueueSize` (по умолчанию `100`): при переполнении вытесняются самые старые вызовы; `0` — до согласия вызовы отбрасываются.
+- Данные копятся только в памяти и никуда не отправляются до согласия.
+- Режим `immediate` не затронут.
+
+---
+
+## Обновления в версии 1.7.0:
 
 **`provideYandexMetrikaRouter()`** — подписка на `Router.events` (`NavigationEnd`) и вызов `hit()` с `urlAfterRedirects` (и при необходимости заголовком страницы). Добавьте **после** `provideYandexMetrika` и `provideRouter`.
 

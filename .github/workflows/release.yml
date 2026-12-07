@@ -1,0 +1,104 @@
+name: Release
+
+# Выпускает релиз, когда в main появляется версия библиотеки без тега:
+# публикует пакет в npm, создаёт тег vX.Y.Z и GitHub Release с заметками из CHANGELOG.md.
+# Релиз = коммит `chore(release): X.Y.Z` (версия в projects/yandex-metrika/package.json + CHANGELOG.md).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/yandex-metrika/package.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish & tag
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./projects/yandex-metrika/package.json').version")
+          NAME=$(node -p "require('./projects/yandex-metrika/package.json').name")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "Тег v$VERSION уже существует — релиз не нужен."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Extract release notes from CHANGELOG.md
+        if: steps.meta.outputs.needed == 'true'
+        run: |
+          VERSION='${{ steps.meta.outputs.version }}'
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "::error::В CHANGELOG.md нет раздела '## [$VERSION]'. Добавьте его и повторите."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        if: steps.meta.outputs.needed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        if: steps.meta.outputs.needed == 'true'
+        run: npm ci
+
+      - name: Test library
+        if: steps.meta.outputs.needed == 'true'
+        run: npm run test:lib
+
+      - name: Build library
+        if: steps.meta.outputs.needed == 'true'
+        run: npm run build:lib
+
+      - name: Publish to npm
+        if: steps.meta.outputs.needed == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          NAME='${{ steps.meta.outputs.name }}'
+          VERSION='${{ steps.meta.outputs.version }}'
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "$NAME@$VERSION уже опубликован — пропускаем публикацию."
+          else
+            cd dist/@grandgular/yandex-metrika
+            npm publish --access public --provenance
+          fi
+
+      - name: Create tag and GitHub Release
+        if: steps.meta.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION='${{ steps.meta.outputs.version }}'
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --notes-file release-notes.md

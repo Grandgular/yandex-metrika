@@ -5,7 +5,7 @@ import {
   makeEnvironmentProviders,
   provideAppInitializer,
 } from '@angular/core';
-import { YM_CONFIG_TOKEN, YM_DEFAULT_CONFIG_TOKEN } from './ym-config-token';
+import { YM_CONFIG_TOKEN, YM_DEBUG_TOKEN, YM_DEFAULT_CONFIG_TOKEN, YM_QUEUE_OPTIONS } from './ym-config-token';
 import { YMInitService } from './ym-init-service';
 import { YMConfig } from './ym-config-interface';
 import { libName } from './ym-lib-name';
@@ -54,6 +54,8 @@ export type { YandexMetrikaProviderOptions } from './ym-provider-options';
  * - Счетчики с `prodOnly: true` автоматически пропускаются в режиме разработки
  * - Выводит предупреждения в консоль для неправильно настроенных или недоступных счетчиков
  * - Поддерживает как одиночные, так и множественные конфигурации счетчиков
+ * - При `initialization: 'deferred'` вызовы {@link YMService} до {@link YMInitService.initializeAll}
+ *   копятся в очереди и воспроизводятся после инициализации (см. `maxQueueSize`)
  *
  * @throws Выводит предупреждения в консоль при проблемах с конфигурацией, но не выбрасывает исключения
  *
@@ -74,7 +76,7 @@ export function provideYandexMetrika(
     console.warn(
       `${libName}: Нет доступных счетчиков для текущего окружения. Счетчики будут инициализированы только в продакшене.`,
     );
-  } else if (availableConfigs.length < configs.length) {
+  } else if (availableConfigs.length < configs.length && isDev) {
     console.log(
       `${libName}: ${configs.length - availableConfigs.length} счетчик(ов) пропущены из-за настройки prodOnly`,
     );
@@ -98,6 +100,14 @@ export function provideYandexMetrika(
     {
       provide: YM_DEFAULT_CONFIG_TOKEN,
       useValue: defaultCounter,
+    },
+    { provide: YM_DEBUG_TOKEN, useValue: options?.debug === true },
+    {
+      provide: YM_QUEUE_OPTIONS,
+      useValue: {
+        deferred: initialization === 'deferred',
+        maxQueueSize: Math.max(0, options?.maxQueueSize ?? 100),
+      },
     },
     ...(initialization === 'immediate'
       ? [

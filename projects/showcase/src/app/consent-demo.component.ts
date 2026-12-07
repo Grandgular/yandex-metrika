@@ -1,9 +1,10 @@
 import { Component, inject } from '@angular/core';
-import { YMInitService, YMService } from '../../../yandex-metrika/src/public-api';
+import { YMGoalDirective, YMInitService, YMService } from '../../../yandex-metrika/src/public-api';
 
 @Component({
   selector: 'app-consent-demo',
   standalone: true,
+  imports: [YMGoalDirective],
   template: `
     <div style="padding: 20px; max-width: 600px; margin: 0 auto;">
       <h2>Демонстрация отложенной инициализации Метрики</h2>
@@ -28,20 +29,33 @@ import { YMInitService, YMService } from '../../../yandex-metrika/src/public-api
           <p>✓ Согласие получено. Метрика инициализирована.</p>
         </div>
 
-        <div style="margin-top: 20px;">
-          <h3>Тестирование событий</h3>
-          <button 
-            (click)="trackGoal()" 
-            style="padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px;">
-            Отправить цель
-          </button>
-          <button 
-            (click)="trackPageView()" 
-            style="padding: 10px 20px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer;">
-            Отправить просмотр
-          </button>
-        </div>
       }
+
+      <div style="margin-top: 20px;">
+        <h3>Тестирование событий</h3>
+        <p style="font-size: 0.9em; color: #7f8c8d;">
+          До согласия вызовы копятся в очереди и уходят в Метрику после «Принять».
+        </p>
+        <button
+          id="goal-btn"
+          (click)="trackGoal()"
+          style="padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px;">
+          Отправить цель
+        </button>
+        <button
+          id="hit-btn"
+          (click)="trackPageView()"
+          style="padding: 10px 20px; background: #9b59b6; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px;">
+          Отправить просмотр
+        </button>
+        <button
+          id="directive-btn"
+          ymGoal="directive_goal"
+          [ymGoalParams]="{ order_price: 100, currency: 'RUB' }"
+          style="padding: 10px 20px; background: #16a085; color: white; border: none; border-radius: 4px; cursor: pointer;">
+          Цель через директиву ymGoal
+        </button>
+      </div>
 
       <div style="margin-top: 30px; padding: 15px; background: #ecf0f1; border-radius: 4px;">
         <h4>Инструкция:</h4>
@@ -49,10 +63,10 @@ import { YMInitService, YMService } from '../../../yandex-metrika/src/public-api
           <li>Откройте DevTools → Network</li>
           <li>Нажмите "Принять" — увидите загрузку <code>tag.js</code></li>
           <li>Проверьте Console — увидите сообщение об успешной загрузке</li>
-          <li>Нажмите кнопки тестирования — события отправятся в Метрику</li>
+          <li>Нажмите кнопки тестирования (можно и до согласия — вызовы попадут в очередь)</li>
         </ol>
         <p style="margin-top: 10px; font-size: 0.9em; color: #7f8c8d;">
-          <strong>Примечание:</strong> При "Отклонить" Метрика не загружается, события не отправляются.
+          <strong>Примечание:</strong> При "Отклонить" Метрика не загружается, а накопленная очередь сбрасывается.
         </p>
       </div>
     </div>
@@ -72,7 +86,8 @@ export class ConsentDemoComponent {
 
   rejectConsent(): void {
     this.consentGiven = false;
-    console.log('[ConsentDemo] Пользователь отклонил согласие, Метрика не загружается');
+    this.metrikaInit.discardQueue();
+    console.log('[ConsentDemo] Пользователь отклонил согласие, очередь сброшена');
   }
 
   trackGoal(): void {

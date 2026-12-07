@@ -1,6 +1,7 @@
 import { Injectable, PLATFORM_ID, inject, isDevMode } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { YM_CONFIG_TOKEN, YM_DEFAULT_CONFIG_TOKEN } from './ym-config-token';
+import { YMInitService } from './ym-init-service';
+import { YM_CONFIG_TOKEN, YM_DEBUG_TOKEN, YM_DEFAULT_CONFIG_TOKEN } from './ym-config-token';
 import { YMConfig } from './ym-config-interface';
 import { libName } from './ym-lib-name';
 import { YMMethod } from './ym-method-enum';
@@ -88,6 +89,8 @@ export class YMService {
   readonly #configs = inject(YM_CONFIG_TOKEN, { optional: true });
   readonly #defaultConfig = inject(YM_DEFAULT_CONFIG_TOKEN, { optional: true });
   readonly #isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  readonly #initService = inject(YMInitService);
+  readonly #debug = inject(YM_DEBUG_TOKEN, { optional: true }) === true;
 
   // ==================== УНИВЕРСАЛЬНЫЕ МЕТОДЫ ====================
 
@@ -103,6 +106,8 @@ export class YMService {
       console.warn(`${libName}: Не предоставлены аргументы`);
       return;
     }
+
+    if (this.#initService.enqueue(() => this.ym(...args))) return;
 
     const firstArg = args[0];
     const isFirstArgId = typeof firstArg === 'number';
@@ -125,7 +130,12 @@ export class YMService {
       targetCounterId = this.#defaultConfig?.id;
     }
 
-    if (!this.canExecute(counterIdentifier)) return;
+    if (!this.canExecute(counterIdentifier)) {
+      if (this.#debug && this.#isBrowser) {
+        console.debug(`${libName}: вызов пропущен (ym недоступен или счётчик отключён)`, args);
+      }
+      return;
+    }
 
     if (!targetCounterId) {
       console.warn(`${libName}: Не найден действительный ID счетчика`);
@@ -145,6 +155,7 @@ export class YMService {
     }
 
     try {
+      if (this.#debug) console.debug(`${libName}: ym(`, targetCounterId, ...methodArgs, ')');
       (window as any).ym(targetCounterId, ...methodArgs);
     } catch (error) {
       console.error(`${libName}: Ошибка вызова метода: `, error, {
