@@ -25,6 +25,26 @@
 
 ---
 
+## Обновления в версии 1.8.0:
+
+**Очередь вызовов до согласия** — при `initialization: 'deferred'` вызовы `YMService` (`hit`, `reachGoal` и др.), в том числе автоматические из `provideYandexMetrikaRouter()`, больше не теряются: они копятся и воспроизводятся по порядку после `YMInitService.initializeAll()`.
+
+```typescript
+provideYandexMetrika({ id: 123 }, { initialization: 'deferred', maxQueueSize: 50 });
+
+// после согласия
+inject(YMInitService).initializeAll(); // очередь воспроизводится
+
+// пользователь отказался
+inject(YMInitService).discardQueue();
+```
+
+- `maxQueueSize` (по умолчанию `100`): при переполнении вытесняются самые старые вызовы; `0` — до согласия вызовы отбрасываются.
+- Данные копятся только в памяти и никуда не отправляются до согласия.
+- Режим `immediate` не затронут.
+
+---
+
 ## Обновления в версии 1.7.0:
 
 **`provideYandexMetrikaRouter()`** — подписка на `Router.events` (`NavigationEnd`) и вызов `hit()` с `urlAfterRedirects` (и при необходимости заголовком страницы). Добавьте **после** `provideYandexMetrika` и `provideRouter`.

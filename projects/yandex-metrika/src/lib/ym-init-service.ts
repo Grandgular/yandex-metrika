@@ -2,7 +2,7 @@ import { inject, Injectable, isDevMode, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser, DOCUMENT } from '@angular/common';
 import { YMConfig } from './ym-config-interface';
 import { libName } from './ym-lib-name';
-import { YM_CONFIG_TOKEN } from './ym-config-token';
+import { YM_CONFIG_TOKEN, YM_QUEUE_OPTIONS } from './ym-config-token';
 
 @Injectable({ providedIn: 'root' })
 export class YMInitService {
@@ -11,6 +11,9 @@ export class YMInitService {
   readonly #configs = inject(YM_CONFIG_TOKEN, { optional: true });
   readonly #defaultScriptUrl = 'https://mc.yandex.ru/metrika/tag.js';
   readonly #initializedCounterIds = new Set<number>();
+  readonly #queueOptions = inject(YM_QUEUE_OPTIONS, { optional: true });
+  readonly #queue: Array<() => void> = [];
+  #released = false;
 
   /**
    * Инициализирует все счётчики из конфигурации {@link provideYandexMetrika}.
@@ -28,6 +31,46 @@ export class YMInitService {
     }
 
     configs.forEach((config) => this.initialize(config));
+    this.flushQueue();
+  }
+
+  /**
+   * Ставит вызов в очередь, если провайдер в режиме `deferred` и
+   * {@link initializeAll} ещё не вызывался.
+   *
+   * @returns `true`, если вызов принят очередью (или отброшен при `maxQueueSize: 0`)
+   * и выполнять его сейчас не нужно.
+   * @internal
+   */
+  public enqueue(call: () => void): boolean {
+    if (!this.#isBrowser || !this.#queueOptions?.deferred || this.#released) return false;
+
+    const max = this.#queueOptions.maxQueueSize;
+    if (max > 0) {
+      this.#queue.push(call);
+      if (this.#queue.length > max) this.#queue.shift();
+    }
+    return true;
+  }
+
+  /**
+   * Сбрасывает накопленные вызовы (например, если пользователь отказался от трекинга).
+   * Вызовы после этого продолжают копиться до {@link initializeAll}.
+   */
+  public discardQueue(): void {
+    this.#queue.length = 0;
+  }
+
+  private flushQueue(): void {
+    this.#released = true;
+    const pending = this.#queue.splice(0);
+    for (const call of pending) {
+      try {
+        call();
+      } catch (error) {
+        console.error(`${libName}: Ошибка воспроизведения отложенного вызова: `, error);
+      }
+    }
   }
 
   public initialize(config: YMConfig): void {

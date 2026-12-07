@@ -1,5 +1,6 @@
 import { Injectable, PLATFORM_ID, inject, isDevMode } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { YMInitService } from './ym-init-service';
 import { YM_CONFIG_TOKEN, YM_DEFAULT_CONFIG_TOKEN } from './ym-config-token';
 import { YMConfig } from './ym-config-interface';
 import { libName } from './ym-lib-name';
@@ -88,6 +89,7 @@ export class YMService {
   readonly #configs = inject(YM_CONFIG_TOKEN, { optional: true });
   readonly #defaultConfig = inject(YM_DEFAULT_CONFIG_TOKEN, { optional: true });
   readonly #isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  readonly #initService = inject(YMInitService);
 
   // ==================== УНИВЕРСАЛЬНЫЕ МЕТОДЫ ====================
 
@@ -103,6 +105,8 @@ export class YMService {
       console.warn(`${libName}: Не предоставлены аргументы`);
       return;
     }
+
+    if (this.#initService.enqueue(() => this.ym(...args))) return;
 
     const firstArg = args[0];
     const isFirstArgId = typeof firstArg === 'number';

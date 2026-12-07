@@ -25,6 +25,12 @@
 
 ---
 
+## Обновления в версии 1.8.0:
+
+**Очередь вызовов до согласия** — при `initialization: 'deferred'` вызовы `YMService` (в т.ч. автоматические из роутера) копятся и воспроизводятся по порядку после `YMInitService.initializeAll()`. Опция `maxQueueSize` (по умолчанию `100`, `0` — отбрасывать), сброс очереди — `YMInitService.discardQueue()`. Подробнее: [projects/yandex-metrika/README.md](projects/yandex-metrika/README.md).
+
+---
+
 ## Обновления в версии 1.7.0:
 
 **`provideYandexMetrikaRouter()`** — `NavigationEnd` → `hit(urlAfterRedirects)`; опции `ignoreInitialNavigation` (по умолчанию `true`), `includePageTitle` (по умолчанию `true`). Подключайте **после** `provideYandexMetrika` и `provideRouter`. Совместимо с `initialization: 'deferred'`. Требуются peer-зависимости `@angular/router` и `@angular/platform-browser`. Развёрнутая инструкция: [projects/yandex-metrika/README.md](projects/yandex-metrika/README.md).
