@@ -2,7 +2,7 @@ import { inject, Injectable, isDevMode, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser, DOCUMENT } from '@angular/common';
 import { YMConfig } from './ym-config-interface';
 import { libName } from './ym-lib-name';
-import { YM_CONFIG_TOKEN, YM_QUEUE_OPTIONS } from './ym-config-token';
+import { YM_CONFIG_TOKEN, YM_DEBUG_TOKEN, YM_QUEUE_OPTIONS } from './ym-config-token';
 
 @Injectable({ providedIn: 'root' })
 export class YMInitService {
@@ -13,6 +13,7 @@ export class YMInitService {
   readonly #initializedCounterIds = new Set<number>();
   readonly #queueOptions = inject(YM_QUEUE_OPTIONS, { optional: true });
   readonly #queue: Array<() => void> = [];
+  readonly #debug = inject(YM_DEBUG_TOKEN, { optional: true }) === true;
   #released = false;
 
   /**
@@ -46,6 +47,9 @@ export class YMInitService {
     if (!this.#isBrowser || !this.#queueOptions?.deferred || this.#released) return false;
 
     const max = this.#queueOptions.maxQueueSize;
+    if (this.#debug) {
+      console.debug(`${libName}: вызов до согласия — ${max > 0 ? 'в очередь' : 'отброшен (maxQueueSize: 0)'}`);
+    }
     if (max > 0) {
       this.#queue.push(call);
       if (this.#queue.length > max) this.#queue.shift();
@@ -58,12 +62,16 @@ export class YMInitService {
    * Вызовы после этого продолжают копиться до {@link initializeAll}.
    */
   public discardQueue(): void {
+    if (this.#debug) console.debug(`${libName}: очередь сброшена (${this.#queue.length})`);
     this.#queue.length = 0;
   }
 
   private flushQueue(): void {
     this.#released = true;
     const pending = this.#queue.splice(0);
+    if (this.#debug && pending.length) {
+      console.debug(`${libName}: воспроизведение очереди (${pending.length})`);
+    }
     for (const call of pending) {
       try {
         call();
@@ -78,6 +86,7 @@ export class YMInitService {
 
     if (this.#initializedCounterIds.has(config.id)) return;
 
+    if (this.#debug) console.debug(`${libName}: init счётчика`, config.id, config.options ?? {});
     this.loadScript(config);
     if (config.includeNoscriptFallback !== false) {
       this.addNoscriptFallback(config.id);

@@ -5,7 +5,7 @@ import {
   makeEnvironmentProviders,
   provideAppInitializer,
 } from '@angular/core';
-import { YM_CONFIG_TOKEN, YM_DEFAULT_CONFIG_TOKEN, YM_QUEUE_OPTIONS } from './ym-config-token';
+import { YM_CONFIG_TOKEN, YM_DEBUG_TOKEN, YM_DEFAULT_CONFIG_TOKEN, YM_QUEUE_OPTIONS } from './ym-config-token';
 import { YMInitService } from './ym-init-service';
 import { YMConfig } from './ym-config-interface';
 import { libName } from './ym-lib-name';
@@ -101,6 +101,7 @@ export function provideYandexMetrika(
       provide: YM_DEFAULT_CONFIG_TOKEN,
       useValue: defaultCounter,
     },
+    { provide: YM_DEBUG_TOKEN, useValue: options?.debug === true },
     {
       provide: YM_QUEUE_OPTIONS,
       useValue: {

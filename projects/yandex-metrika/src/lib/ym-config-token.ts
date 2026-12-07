@@ -7,6 +7,12 @@ export const YM_DEFAULT_CONFIG_TOKEN = new InjectionToken<YMConfig | null>(
 );
 
 /**
+ * Включён ли режим отладки (см. `YandexMetrikaProviderOptions.debug`).
+ * @internal
+ */
+export const YM_DEBUG_TOKEN = new InjectionToken<boolean>('YM_DEBUG_TOKEN');
+
+/**
  * @internal
  */
 export interface YMQueueOptions {
