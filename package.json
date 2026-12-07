@@ -7,7 +7,12 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:showcase": "node dist/showcase/server/server.mjs"
+    "serve:ssr:showcase": "node dist/showcase/server/server.mjs",
+    "build:lib": "ng build yandex-metrika",
+    "test:lib": "ng test yandex-metrika --watch=false --browsers=ChromeHeadlessCI",
+    "build:showcase": "ng build showcase",
+    "pack:lib": "cd dist/@grandgular/yandex-metrika && npm pack --dry-run",
+    "publish:lib": "cd dist/@grandgular/yandex-metrika && npm publish --access public"
   },
   "prettier": {
     "printWidth": 100,
@@ -33,8 +38,7 @@
     "@angular/ssr": "^20.2.2",
     "express": "^5.1.0",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0",
-    "@grandgular/yandex-metrika": "file:dist/@grandgular/yandex-metrika"
+    "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^20.2.2",
