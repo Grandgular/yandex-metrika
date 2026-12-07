@@ -25,6 +25,20 @@
 
 ---
 
+## Обновления в версии 1.9.0:
+
+**Директива `ymGoal`** — отправка цели (`reachGoal`) по событию на элементе, без кода в компоненте.
+
+```html
+<button ymGoal="buy">Купить</button>
+<button ymGoal="buy" [ymGoalParams]="{ order_price: 1000, currency: 'RUB' }">Купить</button>
+<form ymGoal="subscribe" ymGoalEvent="submit" ymGoalCounter="secondary">...</form>
+```
+
+Импортируйте `YMGoalDirective` в `imports` standalone-компонента. Входы: `ymGoal` (цель; пустая — не отправляется), `ymGoalParams`, `ymGoalEvent` (по умолчанию `click`), `ymGoalCounter` (ID или имя счётчика). Совместима с очередью до согласия (`deferred`).
+
+---
+
 ## Обновления в версии 1.8.0:
 
 **Очередь вызовов до согласия** — при `initialization: 'deferred'` вызовы `YMService` (в т.ч. автоматические из роутера) копятся и воспроизводятся по порядку после `YMInitService.initializeAll()`. Опция `maxQueueSize` (по умолчанию `100`, `0` — отбрасывать), сброс очереди — `YMInitService.discardQueue()`. Подробнее: [projects/yandex-metrika/README.md](projects/yandex-metrika/README.md).
