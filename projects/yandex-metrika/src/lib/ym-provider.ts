@@ -74,7 +74,7 @@ export function provideYandexMetrika(
     console.warn(
       `${libName}: Нет доступных счетчиков для текущего окружения. Счетчики будут инициализированы только в продакшене.`,
     );
-  } else if (availableConfigs.length < configs.length) {
+  } else if (availableConfigs.length < configs.length && isDev) {
     console.log(
       `${libName}: ${configs.length - availableConfigs.length} счетчик(ов) пропущены из-за настройки prodOnly`,
     );

@@ -1,5 +1,5 @@
 import { EnvironmentProviders, inject, makeEnvironmentProviders, provideAppInitializer } from '@angular/core';
-import { YM_DEFAULT_ROUTER_OPTIONS, YM_ROUTER_OPTIONS, YandexMetrikaRouterOptions } from './ym-router-options';
+import { YM_DEFAULT_ROUTER_OPTIONS, YM_ROUTER_OPTIONS, type YandexMetrikaRouterOptions } from './ym-router-options';
 import { YandexMetrikaRouterTracker } from './ym-router-tracker.service';
 
 /**
@@ -33,5 +33,3 @@ export function provideYandexMetrikaRouter(
     }),
   ]);
 }
-
-export type { YandexMetrikaRouterOptions } from './ym-router-options';

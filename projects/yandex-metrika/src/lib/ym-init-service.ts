@@ -52,15 +52,18 @@ export class YMInitService {
 
     const script = this.#document.createElement('script');
     script.src = config?.alternativeScriptUrl || this.#defaultScriptUrl;
-    
+
     const loading = config.loading ?? 'async';
     script.async = loading === 'async';
     script.defer = loading === 'defer';
 
     (window as any).ym(config.id, 'init', config.options);
 
-    script.onload = () =>
-      console.log(`${libName}: Скрипт для счетчика ${config.id} успешно загружен`);
+    script.onload = () => {
+      if (isDevMode()) {
+        console.log(`${libName}: Скрипт для счетчика ${config.id} успешно загружен`);
+      }
+    };
     script.onerror = (error) =>
       console.error(`${libName}: Не удалось загрузить скрипт для счетчика ${config.id}: `, error);
 

@@ -25,7 +25,7 @@
 
 ---
 
-## Обновления в версии 1.7.0
+## Обновления в версии 1.7.0:
 
 **`provideYandexMetrikaRouter()`** — подписка на `Router.events` (`NavigationEnd`) и вызов `hit()` с `urlAfterRedirects` (и при необходимости заголовком страницы). Добавьте **после** `provideYandexMetrika` и `provideRouter`.
 
